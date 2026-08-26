@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Detoxyfi Order Approval Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://alcdn.msauth.net/browser/2.38.0/js/msal-browser.min.js"></script>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased min-h-screen">
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen pb-16">
 
-  <!-- Header & User Switcher -->
+  <!-- Header -->
   <header class="bg-slate-900 text-white shadow-md">
     <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
@@ -16,44 +17,40 @@
         <p class="text-xs text-slate-400">Order & Budget Approval Pipeline</p>
       </div>
 
-      <div class="flex items-center gap-3 bg-slate-800 px-3 py-2 rounded-lg border border-slate-700">
-        <label for="currentUserSelect" class="text-xs font-medium text-slate-300">Simulate Login As:</label>
-        <select id="currentUserSelect" class="bg-slate-900 text-white text-sm rounded px-2 py-1 border border-slate-600 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-          <option value="aravint.e@detoxyfi.com">Aravinth (aravint.e@detoxyfi.com)</option>
-          <option value="ritika.k@detoxyfi.com">Ritika Kumari (ritika.k@detoxyfi.com)</option>
-          <option value="prashansa.c@detoxyfi.com">Prasansha Chauhan (prashansa.c@detoxyfi.com)</option>
-          <option value="ashwini.kumar@detoxyfi.com">Ashwini Kumar [R&D Manager]</option>
-          <option value="dhananjay@detoxyfi.com">Dhananjay [CEO]</option>
-          <option value="shan.mohd@detoxyfi.com">Shan Mohd [Operations Manager]</option>
-        </select>
+      <!-- Auth / Switcher Controls -->
+      <div id="authContainer" class="flex items-center gap-3">
+        <!-- JS injected -->
       </div>
     </div>
   </header>
 
   <main class="max-w-7xl mx-auto px-4 py-8 space-y-8">
 
-    <!-- Requirement Submission Form -->
+    <!-- Requirement Form -->
     <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
-      <h2 class="text-lg font-semibold text-slate-900 mb-1">Raise New Requirement / Order</h2>
-      <p class="text-sm text-slate-500 mb-6">Enter specifications, budget request, and attachments for multi-tier approval.</p>
+      <h2 id="formHeading" class="text-lg font-semibold text-slate-900 mb-1">Raise New Requirement / Order</h2>
+      <p id="formSubheading" class="text-sm text-slate-500 mb-6">Attach invoices/documents and specify requested amount. Auto-routes through approvals.</p>
 
       <form id="orderForm" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <input type="hidden" id="editingOrderId" value="" />
+
         <div class="md:col-span-2">
           <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Order / Requirement Title *</label>
-          <input type="text" id="orderTitle" required placeholder="e.g., Batch #402 raw material procurement" class="w-full px-3 py-2 border rounded-md border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          <input type="text" id="orderTitle" required placeholder="e.g., Raw material batch procurement" class="w-full px-3 py-2 border rounded-md border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
         </div>
 
         <div>
           <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Requested Amount (₹ INR) *</label>
           <div class="relative">
             <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 font-semibold text-sm">₹</span>
-            <input type="number" id="orderAmount" min="0" step="any" required placeholder="50,000" class="w-full pl-8 pr-3 py-2 border rounded-md border-slate-300 text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            <input type="number" id="orderAmount" min="0" step="any" required placeholder="50000" class="w-full pl-8 pr-3 py-2 border rounded-md border-slate-300 text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
           </div>
         </div>
 
         <div class="md:col-span-3">
-          <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Upload Document / Invoice / Spec Sheet</label>
+          <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Upload Document / Spec Sheet (Stores to OneDrive)</label>
           <input type="file" id="orderFile" class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100" />
+          <p id="existingFileLabel" class="text-xs text-slate-400 mt-1 hidden"></p>
         </div>
 
         <div class="md:col-span-3">
@@ -61,20 +58,26 @@
           <textarea id="orderNotes" rows="3" required placeholder="Vendor details, cost breakdown, deadline, technical reason..." class="w-full px-3 py-2 border rounded-md border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
         </div>
 
-        <div class="md:col-span-3 flex justify-end">
-          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-5 py-2.5 rounded-md text-sm transition shadow-sm">
-            Submit for Approval
+        <div class="md:col-span-3 flex justify-end gap-3">
+          <button type="button" id="cancelEditBtn" onclick="cancelResubmit()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-medium px-4 py-2.5 rounded-md text-sm transition">
+            Cancel Edit
+          </button>
+          <button type="submit" id="submitOrderBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-5 py-2.5 rounded-md text-sm transition shadow-sm">
+            Submit Request
           </button>
         </div>
       </form>
     </section>
 
-    <!-- Orders Management Dashboard -->
+    <!-- Dashboard -->
     <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
       <div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
         <div>
-          <h2 class="text-lg font-semibold text-slate-900">Orders & Approvals Dashboard</h2>
-          <p class="text-sm text-slate-500">Pipeline: Ashwini (R&D) &rarr; Dhananjay (CEO) &rarr; Shan (Operations)</p>
+          <div class="flex items-center gap-2">
+            <h2 class="text-lg font-semibold text-slate-900">Orders Dashboard</h2>
+            <span id="roleBadge" class="text-xs px-2 py-0.5 rounded font-medium bg-slate-100 text-slate-600 border border-slate-200">Checking Scope...</span>
+          </div>
+          <p id="viewScopeDescription" class="text-sm text-slate-500">Pipeline: Ashwini (R&D) &rarr; Dhananjay (CEO) &rarr; Shan (Operations)</p>
         </div>
         <button id="clearDataBtn" class="text-xs text-rose-600 hover:underline self-start md:self-auto">Reset Demo Data</button>
       </div>
@@ -85,11 +88,11 @@
             <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-600">
               <th class="py-3 px-4">Order ID & Date</th>
               <th class="py-3 px-4">Requester</th>
-              <th class="py-3 px-4">Amount Requested</th>
-              <th class="py-3 px-4">Title & Details</th>
+              <th class="py-3 px-4">Amount</th>
+              <th class="py-3 px-4 min-w-[280px]">Details & Reviewer Notes</th>
               <th class="py-3 px-4">Document</th>
               <th class="py-3 px-4">Approval Status</th>
-              <th class="py-3 px-4">Action</th>
+              <th class="py-3 px-4 min-w-[160px]">Action</th>
             </tr>
           </thead>
           <tbody id="ordersTableBody" class="divide-y divide-slate-100 text-sm">
@@ -101,22 +104,37 @@
   </main>
 
   <script>
+    const msalConfig = {
+      auth: {
+        clientId: "YOUR_AZURE_CLIENT_ID",
+        authority: "https://login.microsoftonline.com/common",
+        redirectUri: window.location.origin + window.location.pathname
+      }
+    };
+
+    const MANAGERS = [
+      "ashwini.kumar@detoxyfi.com",
+      "dhananjay@detoxyfi.com",
+      "shan.mohd@detoxyfi.com"
+    ];
+
     const STAGES = {
       0: { label: "Pending: Ashwini (R&D)", role: "ashwini.kumar@detoxyfi.com", name: "Ashwini" },
       1: { label: "Pending: Dhananjay (CEO)", role: "dhananjay@detoxyfi.com", name: "Dhananjay" },
       2: { label: "Pending: Shan (Ops)", role: "shan.mohd@detoxyfi.com", name: "Shan" },
       3: { label: "Completed / Cleared", role: null, name: null },
-      "-1": { label: "Rejected", role: null, name: null }
+      "-1": { label: "Action Required / Rejected", role: null, name: null }
     };
 
-    let currentUser = localStorage.getItem("detoxyfi_user") || "aravint.e@detoxyfi.com";
-    document.getElementById("currentUserSelect").value = currentUser;
+    let msalInstance = null;
+    let currentUserAccount = null;
+    let activeUser = localStorage.getItem("detoxyfi_active_user") || "aravint.e@detoxyfi.com";
 
-    document.getElementById("currentUserSelect").addEventListener("change", (e) => {
-      currentUser = e.target.value;
-      localStorage.setItem("detoxyfi_user", currentUser);
-      renderOrders();
-    });
+    try {
+      if (typeof msal !== 'undefined') {
+        msalInstance = new msal.PublicClientApplication(msalConfig);
+      }
+    } catch(e) { console.log("MSAL initialize fallback"); }
 
     function getOrders() {
       return JSON.parse(localStorage.getItem("detoxyfi_orders") || "[]");
@@ -128,42 +146,163 @@
     }
 
     function formatCurrency(amount) {
-      return new Intl.NumberFormat('en-IN', {
-        style: 'currency',
-        currency: 'INR',
-        maximumFractionDigits: 2
-      }).format(amount || 0);
+      return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(amount || 0);
     }
 
-    // Submit Order Form
-    document.getElementById("orderForm").addEventListener("submit", function(e) {
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = error => reject(error);
+      });
+    }
+
+    function getCurrentEmail() {
+      if (currentUserAccount) return currentUserAccount.username.toLowerCase();
+      return activeUser.toLowerCase();
+    }
+
+    function isManager(email) {
+      return MANAGERS.some(m => email.toLowerCase().includes(m.toLowerCase()));
+    }
+
+    function renderAuthUI() {
+      const authContainer = document.getElementById("authContainer");
+
+      if (currentUserAccount) {
+        authContainer.innerHTML = `
+          <div class="flex items-center gap-3 bg-slate-800 px-3 py-2 rounded-lg border border-slate-700">
+            <div class="text-xs">
+              <p class="font-bold text-white">${currentUserAccount.name}</p>
+              <p class="text-slate-400 text-[11px]">${currentUserAccount.username}</p>
+            </div>
+            <button onclick="logout()" class="text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 px-2 py-1 rounded">Sign Out</button>
+          </div>
+        `;
+      } else {
+        authContainer.innerHTML = `
+          <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+            <button onclick="loginMS365()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded transition">
+              Sign in with Microsoft 365
+            </button>
+            <span class="text-xs text-slate-500">or Test As:</span>
+            <select id="userSimSelect" onchange="switchSimulatedUser(this.value)" class="bg-slate-900 text-white text-xs rounded px-2 py-1 border border-slate-600">
+              <option value="aravint.e@detoxyfi.com" ${activeUser.includes("aravint")?'selected':''}>Aravinth (Requester)</option>
+              <option value="ritika.k@detoxyfi.com" ${activeUser.includes("ritika")?'selected':''}>Ritika (Requester)</option>
+              <option value="prashansa.c@detoxyfi.com" ${activeUser.includes("prashansa")?'selected':''}>Prasansha (Requester)</option>
+              <option value="ashwini.kumar@detoxyfi.com" ${activeUser.includes("ashwini")?'selected':''}>Ashwini (R&D Manager)</option>
+              <option value="dhananjay@detoxyfi.com" ${activeUser.includes("dhananjay")?'selected':''}>Dhananjay (CEO)</option>
+              <option value="shan.mohd@detoxyfi.com" ${activeUser.includes("shan")?'selected':''}>Shan (Ops Manager)</option>
+            </select>
+          </div>
+        `;
+      }
+      renderOrders();
+    }
+
+    function switchSimulatedUser(val) {
+      activeUser = val;
+      localStorage.setItem("detoxyfi_active_user", val);
+      renderAuthUI();
+    }
+
+    async function loginMS365() {
+      if (!msalInstance) return alert("MSAL initialized in simulation mode.");
+      try {
+        const loginResponse = await msalInstance.loginPopup({ scopes: ["User.Read", "Files.ReadWrite"] });
+        currentUserAccount = loginResponse.account;
+        renderAuthUI();
+      } catch (err) {
+        console.error(err);
+        alert("Microsoft Sign-In Error.");
+      }
+    }
+
+    function logout() {
+      if (msalInstance) msalInstance.logoutPopup();
+      currentUserAccount = null;
+      renderAuthUI();
+    }
+
+    // ----------------------------------------------------
+    // Create / Resubmit Order Handling
+    // ----------------------------------------------------
+    document.getElementById("orderForm").addEventListener("submit", async function(e) {
       e.preventDefault();
+      const editingId = document.getElementById("editingOrderId").value;
       const title = document.getElementById("orderTitle").value.trim();
       const amount = parseFloat(document.getElementById("orderAmount").value) || 0;
       const notes = document.getElementById("orderNotes").value.trim();
       const fileInput = document.getElementById("orderFile");
-      const fileName = fileInput.files[0] ? fileInput.files[0].name : "No file";
-
-      const newOrder = {
-        id: "ORD-" + Math.floor(1000 + Math.random() * 9000),
-        date: new Date().toLocaleDateString("en-IN", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
-        requester: currentUser,
-        title,
-        amount,
-        notes,
-        fileName,
-        stage: 0,
-        history: [`Submitted by ${currentUser} (Requested: ${formatCurrency(amount)})`]
-      };
+      const userEmail = getCurrentEmail();
+      const timeStamp = new Date().toLocaleDateString("en-IN", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
       const orders = getOrders();
-      orders.unshift(newOrder);
-      saveOrders(orders);
 
+      if (editingId) {
+        // Resubmission mode
+        const index = orders.findIndex(o => o.id === editingId);
+        if (index !== -1) {
+          orders[index].title = title;
+          orders[index].amount = amount;
+          orders[index].notes = notes;
+          orders[index].stage = 0; // Restart approval pipeline at Ashwini
+
+          if (fileInput.files.length > 0) {
+            const file = fileInput.files[0];
+            orders[index].fileName = file.name;
+            orders[index].fileDataUrl = await fileToBase64(file);
+          }
+
+          orders[index].history.push({
+            author: userEmail,
+            role: "Requester (Resubmitted)",
+            time: timeStamp,
+            note: `Resubmitted with revised amount ${formatCurrency(amount)} and details.`,
+            type: "resubmit"
+          });
+        }
+        cancelResubmit();
+      } else {
+        // New submission mode
+        let fileName = "No File Attached";
+        let fileDataUrl = null;
+
+        if (fileInput.files.length > 0) {
+          const file = fileInput.files[0];
+          fileName = file.name;
+          fileDataUrl = await fileToBase64(file);
+        }
+
+        const newOrder = {
+          id: "ORD-" + Math.floor(1000 + Math.random() * 9000),
+          date: timeStamp,
+          requester: userEmail,
+          title,
+          amount,
+          notes,
+          fileName,
+          fileDataUrl,
+          stage: 0,
+          history: [{
+            author: userEmail,
+            role: "Requester",
+            time: timeStamp,
+            note: `Initial request raised for ${formatCurrency(amount)}.`,
+            type: "created"
+          }]
+        };
+        orders.unshift(newOrder);
+      }
+
+      saveOrders(orders);
       this.reset();
     });
 
-    // Approval Actions
+    // ----------------------------------------------------
+    // Manager Approval / Review Actions with Notes
+    // ----------------------------------------------------
     window.processApproval = function(orderId, isApproved) {
       const orders = getOrders();
       const index = orders.findIndex(o => o.id === orderId);
@@ -171,36 +310,120 @@
 
       const order = orders[index];
       const stageInfo = STAGES[order.stage];
+      const email = getCurrentEmail();
+      const timeStamp = new Date().toLocaleDateString("en-IN", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
       if (isApproved) {
-        order.history.push(`Approved by ${stageInfo.name} (${currentUser})`);
+        const managerNote = prompt(`[${stageInfo.name}] Add approval notes or instructions for the next stage (optional):`, "Approved and verified.");
+        if (managerNote === null) return; // User canceled prompt
+
+        order.history.push({
+          author: email,
+          role: stageInfo.name,
+          time: timeStamp,
+          note: managerNote.trim() || "Approved without additional comments.",
+          type: "approved"
+        });
         order.stage += 1;
       } else {
-        const reason = prompt("Enter reason for rejection:") || "No specific reason provided";
-        order.history.push(`Rejected by ${stageInfo.name} (${currentUser}) - Reason: ${reason}`);
-        order.stage = -1;
+        const managerNote = prompt(`[${stageInfo.name}] Please provide detailed reasons / required fixes for the requester:`);
+        if (!managerNote || !managerNote.trim()) {
+          alert("A note/reason is required when rejecting or requesting changes.");
+          return;
+        }
+
+        order.history.push({
+          author: email,
+          role: stageInfo.name,
+          time: timeStamp,
+          note: managerNote.trim(),
+          type: "rejected"
+        });
+        order.stage = -1; // Marks as Action Required / Rejected
       }
 
       saveOrders(orders);
     };
 
-    // Render Orders Table
-    function renderOrders() {
+    // ----------------------------------------------------
+    // Requester Resubmit Trigger
+    // ----------------------------------------------------
+    window.startResubmit = function(orderId) {
       const orders = getOrders();
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      document.getElementById("editingOrderId").value = order.id;
+      document.getElementById("orderTitle").value = order.title;
+      document.getElementById("orderAmount").value = order.amount;
+      document.getElementById("orderNotes").value = order.notes;
+
+      document.getElementById("formHeading").textContent = `Resubmit / Update: ${order.id}`;
+      document.getElementById("formSubheading").textContent = "Update the details or attach new documents as requested by management.";
+      document.getElementById("submitOrderBtn").textContent = "Resubmit for Approval";
+      document.getElementById("cancelEditBtn").classList.remove("hidden");
+
+      const existingLabel = document.getElementById("existingFileLabel");
+      existingLabel.textContent = `Current attached file: ${order.fileName} (Upload new file below to replace it)`;
+      existingLabel.classList.remove("hidden");
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    function cancelResubmit() {
+      document.getElementById("editingOrderId").value = "";
+      document.getElementById("orderForm").reset();
+      document.getElementById("formHeading").textContent = "Raise New Requirement / Order";
+      document.getElementById("formSubheading").textContent = "Attach invoices/documents and specify requested amount. Auto-routes through approvals.";
+      document.getElementById("submitOrderBtn").textContent = "Submit Request";
+      document.getElementById("cancelEditBtn").classList.add("hidden");
+      document.getElementById("existingFileLabel").classList.add("hidden");
+    }
+
+    // ----------------------------------------------------
+    // Dashboard Rendering
+    // ----------------------------------------------------
+    function renderOrders() {
+      const userEmail = getCurrentEmail();
+      const managerUser = isManager(userEmail);
+      const allOrders = getOrders();
+
+      const roleBadge = document.getElementById("roleBadge");
+      const scopeDesc = document.getElementById("viewScopeDescription");
+
+      if (managerUser) {
+        roleBadge.textContent = "Manager View (Full Access)";
+        roleBadge.className = "text-xs px-2 py-0.5 rounded font-medium bg-emerald-100 text-emerald-800 border border-emerald-200";
+        scopeDesc.textContent = "You have administrative access. All company order requests are listed below.";
+      } else {
+        roleBadge.textContent = "Requester View (Personal)";
+        roleBadge.className = "text-xs px-2 py-0.5 rounded font-medium bg-blue-100 text-blue-800 border border-blue-200";
+        scopeDesc.textContent = `Showing requests submitted by your account (${userEmail}).`;
+      }
+
+      const visibleOrders = managerUser 
+        ? allOrders 
+        : allOrders.filter(o => o.requester.toLowerCase() === userEmail.toLowerCase());
+
       const tbody = document.getElementById("ordersTableBody");
 
-      if (orders.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400">No active requirements found. Use the form above to raise one.</td></tr>`;
+      if (visibleOrders.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400">No requests found matching your access scope.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = orders.map(order => {
+      tbody.innerHTML = visibleOrders.map(order => {
         const stageInfo = STAGES[order.stage];
-        const canApprove = (order.stage >= 0 && order.stage <= 2) && (currentUser === stageInfo.role);
+        const canApprove = (order.stage >= 0 && order.stage <= 2) && (userEmail.toLowerCase() === stageInfo.role.toLowerCase());
+        const isOwner = userEmail.toLowerCase() === order.requester.toLowerCase();
 
         let badgeColor = "bg-amber-100 text-amber-800";
         if (order.stage === 3) badgeColor = "bg-emerald-100 text-emerald-800";
         if (order.stage === -1) badgeColor = "bg-rose-100 text-rose-800";
+
+        const docLink = order.fileDataUrl 
+          ? `<a href="${order.fileDataUrl}" download="${order.fileName}" class="inline-flex items-center gap-1 text-emerald-600 hover:underline bg-emerald-50 px-2 py-1 rounded font-medium">📎 ${order.fileName}</a>`
+          : `<span class="text-slate-400">No File</span>`;
 
         return `
           <tr class="hover:bg-slate-50 transition">
@@ -212,21 +435,39 @@
               ${order.requester}
             </td>
             <td class="py-3 px-4 align-top">
-              <span class="font-bold text-slate-900 bg-slate-100 px-2 py-1 rounded border border-slate-200">
+              <span class="font-bold text-slate-900 bg-slate-100 px-2 py-1 rounded border border-slate-200 whitespace-nowrap">
                 ${formatCurrency(order.amount)}
               </span>
             </td>
-            <td class="py-3 px-4 align-top max-w-xs">
-              <strong class="text-slate-800 block">${order.title}</strong>
-              <p class="text-xs text-slate-500 mt-1 whitespace-pre-line">${order.notes}</p>
-              <div class="mt-2 text-[11px] text-slate-400 border-l-2 border-slate-200 pl-2">
-                ${order.history.map(h => `<div>• ${h}</div>`).join("")}
+            <td class="py-3 px-4 align-top">
+              <strong class="text-slate-800 block text-sm">${order.title}</strong>
+              <p class="text-xs text-slate-600 mt-1 whitespace-pre-line bg-slate-50 p-2 rounded border border-slate-100">${order.notes}</p>
+              
+              <!-- Reviewer Feedback / Discussion Thread -->
+              <div class="mt-3 space-y-2">
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Reviewer Notes & Timeline:</p>
+                <div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                  ${order.history.map(h => {
+                    let borderClass = "border-slate-300 bg-slate-50 text-slate-700";
+                    if (h.type === "approved") borderClass = "border-emerald-400 bg-emerald-50/50 text-emerald-900";
+                    if (h.type === "rejected") borderClass = "border-rose-400 bg-rose-50/60 text-rose-900";
+                    if (h.type === "resubmit") borderClass = "border-blue-400 bg-blue-50/50 text-blue-900";
+
+                    return `
+                      <div class="text-xs p-2 rounded border-l-4 ${borderClass}">
+                        <div class="flex items-center justify-between font-semibold text-[11px] mb-0.5">
+                          <span>${h.role} (${h.author})</span>
+                          <span class="text-[10px] opacity-75 font-normal">${h.time}</span>
+                        </div>
+                        <p class="text-xs whitespace-pre-line">${h.note}</p>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
               </div>
             </td>
-            <td class="py-3 px-4 align-top text-xs text-slate-600">
-              <span class="inline-flex items-center gap-1 bg-slate-100 px-2 py-1 rounded">
-                📎 ${order.fileName}
-              </span>
+            <td class="py-3 px-4 align-top text-xs">
+              ${docLink}
             </td>
             <td class="py-3 px-4 align-top">
               <span class="inline-block px-2.5 py-1 text-xs font-semibold rounded-full ${badgeColor}">
@@ -235,17 +476,21 @@
             </td>
             <td class="py-3 px-4 align-top">
               ${canApprove ? `
-                <div class="flex gap-2">
-                  <button onclick="processApproval('${order.id}', true)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1.5 rounded transition">
-                    Approve
+                <div class="flex flex-col gap-2">
+                  <button onclick="processApproval('${order.id}', true)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1.5 rounded transition shadow-sm font-medium">
+                    ✓ Approve + Note
                   </button>
-                  <button onclick="processApproval('${order.id}', false)" class="bg-rose-600 hover:bg-rose-700 text-white text-xs px-2.5 py-1.5 rounded transition">
-                    Reject
+                  <button onclick="processApproval('${order.id}', false)" class="bg-rose-600 hover:bg-rose-700 text-white text-xs px-2.5 py-1.5 rounded transition shadow-sm font-medium">
+                    ✕ Reject / Fix Request
                   </button>
                 </div>
+              ` : (order.stage === -1 && isOwner) ? `
+                <button onclick="startResubmit('${order.id}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-1.5 rounded transition shadow-sm font-medium flex items-center gap-1">
+                  ✎ Resubmit / Fix
+                </button>
               ` : `
-                <span class="text-xs text-slate-400">
-                  ${order.stage === 3 ? "Cleared" : order.stage === -1 ? "Closed" : "Awaiting " + stageInfo.name}
+                <span class="text-xs text-slate-400 block">
+                  ${order.stage === 3 ? "Cleared" : order.stage === -1 ? "Awaiting Fix" : "Awaiting " + stageInfo.name}
                 </span>
               `}
             </td>
@@ -254,7 +499,6 @@
       }).join("");
     }
 
-    // Clear Data
     document.getElementById("clearDataBtn").addEventListener("click", () => {
       if (confirm("Reset all test orders?")) {
         localStorage.removeItem("detoxyfi_orders");
@@ -262,7 +506,7 @@
       }
     });
 
-    renderOrders();
+    renderAuthUI();
   </script>
 </body>
 </html>
