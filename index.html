@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Detoxyfi Order Approval Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen">
+
+  <!-- Header & User Switcher -->
+  <header class="bg-slate-900 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-emerald-400">Detoxyfi Technologies</h1>
+        <p class="text-xs text-slate-400">Order & Budget Approval Pipeline</p>
+      </div>
+
+      <div class="flex items-center gap-3 bg-slate-800 px-3 py-2 rounded-lg border border-slate-700">
+        <label for="currentUserSelect" class="text-xs font-medium text-slate-300">Simulate Login As:</label>
+        <select id="currentUserSelect" class="bg-slate-900 text-white text-sm rounded px-2 py-1 border border-slate-600 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+          <option value="aravint.e@detoxyfi.com">Aravinth (aravint.e@detoxyfi.com)</option>
+          <option value="ritika.k@detoxyfi.com">Ritika Kumari (ritika.k@detoxyfi.com)</option>
+          <option value="prashansa.c@detoxyfi.com">Prasansha Chauhan (prashansa.c@detoxyfi.com)</option>
+          <option value="ashwini.kumar@detoxyfi.com">Ashwini Kumar [R&D Manager]</option>
+          <option value="dhananjay@detoxyfi.com">Dhananjay [CEO]</option>
+          <option value="shan.mohd@detoxyfi.com">Shan Mohd [Operations Manager]</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-8 space-y-8">
+
+    <!-- Requirement Submission Form -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h2 class="text-lg font-semibold text-slate-900 mb-1">Raise New Requirement / Order</h2>
+      <p class="text-sm text-slate-500 mb-6">Enter specifications, budget request, and attachments for multi-tier approval.</p>
+
+      <form id="orderForm" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="md:col-span-2">
+          <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Order / Requirement Title *</label>
+          <input type="text" id="orderTitle" required placeholder="e.g., Batch #402 raw material procurement" class="w-full px-3 py-2 border rounded-md border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Requested Amount (₹ INR) *</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 font-semibold text-sm">₹</span>
+            <input type="number" id="orderAmount" min="0" step="any" required placeholder="50,000" class="w-full pl-8 pr-3 py-2 border rounded-md border-slate-300 text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="md:col-span-3">
+          <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Upload Document / Invoice / Spec Sheet</label>
+          <input type="file" id="orderFile" class="w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100" />
+        </div>
+
+        <div class="md:col-span-3">
+          <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Requirement Details & Notes *</label>
+          <textarea id="orderNotes" rows="3" required placeholder="Vendor details, cost breakdown, deadline, technical reason..." class="w-full px-3 py-2 border rounded-md border-slate-300 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+        </div>
+
+        <div class="md:col-span-3 flex justify-end">
+          <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-5 py-2.5 rounded-md text-sm transition shadow-sm">
+            Submit for Approval
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Orders Management Dashboard -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-900">Orders & Approvals Dashboard</h2>
+          <p class="text-sm text-slate-500">Pipeline: Ashwini (R&D) &rarr; Dhananjay (CEO) &rarr; Shan (Operations)</p>
+        </div>
+        <button id="clearDataBtn" class="text-xs text-rose-600 hover:underline self-start md:self-auto">Reset Demo Data</button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-600">
+              <th class="py-3 px-4">Order ID & Date</th>
+              <th class="py-3 px-4">Requester</th>
+              <th class="py-3 px-4">Amount Requested</th>
+              <th class="py-3 px-4">Title & Details</th>
+              <th class="py-3 px-4">Document</th>
+              <th class="py-3 px-4">Approval Status</th>
+              <th class="py-3 px-4">Action</th>
+            </tr>
+          </thead>
+          <tbody id="ordersTableBody" class="divide-y divide-slate-100 text-sm">
+            <!-- Rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STAGES = {
+      0: { label: "Pending: Ashwini (R&D)", role: "ashwini.kumar@detoxyfi.com", name: "Ashwini" },
+      1: { label: "Pending: Dhananjay (CEO)", role: "dhananjay@detoxyfi.com", name: "Dhananjay" },
+      2: { label: "Pending: Shan (Ops)", role: "shan.mohd@detoxyfi.com", name: "Shan" },
+      3: { label: "Completed / Cleared", role: null, name: null },
+      "-1": { label: "Rejected", role: null, name: null }
+    };
+
+    let currentUser = localStorage.getItem("detoxyfi_user") || "aravint.e@detoxyfi.com";
+    document.getElementById("currentUserSelect").value = currentUser;
+
+    document.getElementById("currentUserSelect").addEventListener("change", (e) => {
+      currentUser = e.target.value;
+      localStorage.setItem("detoxyfi_user", currentUser);
+      renderOrders();
+    });
+
+    function getOrders() {
+      return JSON.parse(localStorage.getItem("detoxyfi_orders") || "[]");
+    }
+
+    function saveOrders(orders) {
+      localStorage.setItem("detoxyfi_orders", JSON.stringify(orders));
+      renderOrders();
+    }
+
+    function formatCurrency(amount) {
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 2
+      }).format(amount || 0);
+    }
+
+    // Submit Order Form
+    document.getElementById("orderForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const title = document.getElementById("orderTitle").value.trim();
+      const amount = parseFloat(document.getElementById("orderAmount").value) || 0;
+      const notes = document.getElementById("orderNotes").value.trim();
+      const fileInput = document.getElementById("orderFile");
+      const fileName = fileInput.files[0] ? fileInput.files[0].name : "No file";
+
+      const newOrder = {
+        id: "ORD-" + Math.floor(1000 + Math.random() * 9000),
+        date: new Date().toLocaleDateString("en-IN", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
+        requester: currentUser,
+        title,
+        amount,
+        notes,
+        fileName,
+        stage: 0,
+        history: [`Submitted by ${currentUser} (Requested: ${formatCurrency(amount)})`]
+      };
+
+      const orders = getOrders();
+      orders.unshift(newOrder);
+      saveOrders(orders);
+
+      this.reset();
+    });
+
+    // Approval Actions
+    window.processApproval = function(orderId, isApproved) {
+      const orders = getOrders();
+      const index = orders.findIndex(o => o.id === orderId);
+      if (index === -1) return;
+
+      const order = orders[index];
+      const stageInfo = STAGES[order.stage];
+
+      if (isApproved) {
+        order.history.push(`Approved by ${stageInfo.name} (${currentUser})`);
+        order.stage += 1;
+      } else {
+        const reason = prompt("Enter reason for rejection:") || "No specific reason provided";
+        order.history.push(`Rejected by ${stageInfo.name} (${currentUser}) - Reason: ${reason}`);
+        order.stage = -1;
+      }
+
+      saveOrders(orders);
+    };
+
+    // Render Orders Table
+    function renderOrders() {
+      const orders = getOrders();
+      const tbody = document.getElementById("ordersTableBody");
+
+      if (orders.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-400">No active requirements found. Use the form above to raise one.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = orders.map(order => {
+        const stageInfo = STAGES[order.stage];
+        const canApprove = (order.stage >= 0 && order.stage <= 2) && (currentUser === stageInfo.role);
+
+        let badgeColor = "bg-amber-100 text-amber-800";
+        if (order.stage === 3) badgeColor = "bg-emerald-100 text-emerald-800";
+        if (order.stage === -1) badgeColor = "bg-rose-100 text-rose-800";
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3 px-4 align-top">
+              <span class="font-semibold text-slate-900">${order.id}</span>
+              <p class="text-xs text-slate-400">${order.date}</p>
+            </td>
+            <td class="py-3 px-4 align-top text-xs font-medium text-slate-700">
+              ${order.requester}
+            </td>
+            <td class="py-3 px-4 align-top">
+              <span class="font-bold text-slate-900 bg-slate-100 px-2 py-1 rounded border border-slate-200">
+                ${formatCurrency(order.amount)}
+              </span>
+            </td>
+            <td class="py-3 px-4 align-top max-w-xs">
+              <strong class="text-slate-800 block">${order.title}</strong>
+              <p class="text-xs text-slate-500 mt-1 whitespace-pre-line">${order.notes}</p>
+              <div class="mt-2 text-[11px] text-slate-400 border-l-2 border-slate-200 pl-2">
+                ${order.history.map(h => `<div>• ${h}</div>`).join("")}
+              </div>
+            </td>
+            <td class="py-3 px-4 align-top text-xs text-slate-600">
+              <span class="inline-flex items-center gap-1 bg-slate-100 px-2 py-1 rounded">
+                📎 ${order.fileName}
+              </span>
+            </td>
+            <td class="py-3 px-4 align-top">
+              <span class="inline-block px-2.5 py-1 text-xs font-semibold rounded-full ${badgeColor}">
+                ${stageInfo.label}
+              </span>
+            </td>
+            <td class="py-3 px-4 align-top">
+              ${canApprove ? `
+                <div class="flex gap-2">
+                  <button onclick="processApproval('${order.id}', true)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 py-1.5 rounded transition">
+                    Approve
+                  </button>
+                  <button onclick="processApproval('${order.id}', false)" class="bg-rose-600 hover:bg-rose-700 text-white text-xs px-2.5 py-1.5 rounded transition">
+                    Reject
+                  </button>
+                </div>
+              ` : `
+                <span class="text-xs text-slate-400">
+                  ${order.stage === 3 ? "Cleared" : order.stage === -1 ? "Closed" : "Awaiting " + stageInfo.name}
+                </span>
+              `}
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // Clear Data
+    document.getElementById("clearDataBtn").addEventListener("click", () => {
+      if (confirm("Reset all test orders?")) {
+        localStorage.removeItem("detoxyfi_orders");
+        renderOrders();
+      }
+    });
+
+    renderOrders();
+  </script>
+</body>
+</html>
